@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1116">
+<title>Sensor Test</title>
+<style>
+  :root{--bg:#0e1116;--card:#171b22;--line:#262c36;--fg:#e6e9ee;--dim:#8a93a2;--acc:#4fd1a5;--warn:#f5b84f;--err:#ff6b6b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:16px 14px calc(24px + env(safe-area-inset-bottom))}
+  h1{font-size:20px;margin:4px 0 2px}
+  .sub{color:var(--dim);font-size:13px;margin-bottom:14px}
+  button{appearance:none;border:0;border-radius:12px;background:var(--acc);color:#05130e;font-weight:700;font-size:17px;padding:14px;width:100%;margin-bottom:8px}
+  button.sec{background:var(--line);color:var(--fg);font-weight:600;font-size:15px;padding:11px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px}
+  .head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+  .head h2{font-size:15px;margin:0;letter-spacing:.02em}
+  .st{font-size:12px;color:var(--dim)}
+  .st.ok{color:var(--acc)} .st.warn{color:var(--warn)} .st.err{color:var(--err)}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .grid.two{grid-template-columns:repeat(2,1fr)}
+  .v{background:#0f1319;border-radius:10px;padding:8px}
+  .v .k{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.05em}
+  .v .n{font:600 19px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lbl{font-size:12px;color:var(--dim);margin:10px 0 6px}
+  .level{position:relative;width:180px;height:180px;margin:12px auto 4px;border-radius:50%;border:2px solid var(--line);background:radial-gradient(circle,#141a22 0,#0f1319 70%)}
+  .level::before,.level::after{content:"";position:absolute;background:var(--line)}
+  .level::before{left:50%;top:0;bottom:0;width:1px}
+  .level::after{top:50%;left:0;right:0;height:1px}
+  .bubble{position:absolute;width:26px;height:26px;border-radius:50%;background:var(--acc);left:77px;top:77px;box-shadow:0 0 12px var(--acc);transition:transform .06s linear}
+  .compass{text-align:center;color:var(--dim);font-size:12px}
+  .bar{height:6px;background:#0f1319;border-radius:3px;overflow:hidden;margin-top:6px}
+  .bar i{display:block;height:100%;width:0;background:var(--warn);transition:width .08s}
+  .note{font-size:12px;color:var(--dim);margin-top:8px}
+  #env{font-size:12px;color:var(--dim);line-height:1.6}
+  #env b{color:var(--fg);font-weight:600}
+</style>
+</head>
+<body>
+  <h1>Sensor Test</h1>
+  <div class="sub">Shows live orientation, motion and GPS data from this phone.</div>
+
+  <button id="start">Start sensors</button>
+  <div class="grid two" style="gap:8px">
+    <button class="sec" id="geoOnce">GPS once</button>
+    <button class="sec" id="peakReset">Reset peak</button>
+  </div>
+
+  <!-- Orientation -->
+  <div class="card">
+    <div class="head"><h2>Orientation (tilt)</h2><span class="st" id="oSt">not started</span></div>
+    <div class="grid">
+      <div class="v"><div class="k">alpha °</div><div class="n" id="oA">–</div></div>
+      <div class="v"><div class="k">beta °</div><div class="n" id="oB">–</div></div>
+      <div class="v"><div class="k">gamma °</div><div class="n" id="oG">–</div></div>
+    </div>
+    <div class="level"><div class="bubble" id="bubble"></div></div>
+    <div class="compass" id="compass">compass: –</div>
+    <div class="note">alpha = turn around screen axis (0–360) · beta = tilt front/back (−180–180) · gamma = tilt left/right (−90–90)</div>
+  </div>
+
+  <!-- Motion -->
+  <div class="card">
+    <div class="head"><h2>Motion</h2><span class="st" id="mSt">not started</span></div>
+    <div class="lbl">Acceleration without gravity (m/s²)</div>
+    <div class="grid">
+      <div class="v"><div class="k">x</div><div class="n" id="aX">–</div></div>
+      <div class="v"><div class="k">y</div><div class="n" id="aY">–</div></div>
+      <div class="v"><div class="k">z</div><div class="n" id="aZ">–</div></div>
+    </div>
+    <div class="lbl">Acceleration including gravity (m/s²)</div>
+    <div class="grid">
+      <div class="v"><div class="k">x</div><div class="n" id="gX">–</div></div>
+      <div class="v"><div class="k">y</div><div class="n" id="gY">–</div></div>
+      <div class="v"><div class="k">z</div><div class="n" id="gZ">–</div></div>
+    </div>
+    <div class="lbl">Rotation rate (°/s)</div>
+    <div class="grid">
+      <div class="v"><div class="k">alpha</div><div class="n" id="rA">–</div></div>
+      <div class="v"><div class="k">beta</div><div class="n" id="rB">–</div></div>
+      <div class="v"><div class="k">gamma</div><div class="n" id="rG">–</div></div>
+    </div>
+    <div class="lbl">Shake force (live / peak)</div>
+    <div class="grid two">
+      <div class="v"><div class="k">force</div><div class="n" id="fNow">–</div></div>
+      <div class="v"><div class="k">peak</div><div class="n" id="fPeak">–</div></div>
+    </div>
+    <div class="bar"><i id="fBar"></i></div>
+    <div class="note" id="mRate">rate: –</div>
+  </div>
+
+  <!-- Geolocation -->
+  <div class="card">
+    <div class="head"><h2>GPS location</h2><span class="st" id="pSt">not started</span></div>
+    <div class="grid two">
+      <div class="v"><div class="k">latitude</div><div class="n" id="pLat">–</div></div>
+      <div class="v"><div class="k">longitude</div><div class="n" id="pLon">–</div></div>
+      <div class="v"><div class="k">accuracy m</div><div class="n" id="pAcc">–</div></div>
+      <div class="v"><div class="k">altitude m</div><div class="n" id="pAlt">–</div></div>
+      <div class="v"><div class="k">speed km/h</div><div class="n" id="pSpd">–</div></div>
+      <div class="v"><div class="k">heading °</div><div class="n" id="pHdg">–</div></div>
+    </div>
+    <div class="note" id="pTime">last fix: –</div>
+  </div>
+
+  <!-- Environment -->
+  <div class="card">
+    <div class="head"><h2>Environment</h2></div>
+    <div id="env"></div>
+  </div>
+
+<script>
+const $ = id => document.getElementById(id);
+const f = (v, d = 2) => (v == null || isNaN(v)) ? '–' : Number(v).toFixed(d);
+const setSt = (id, text, cls = '') => { const el = $(id); el.textContent = text; el.className = 'st ' + cls; };
+
+// ---- Environment info ----
+function envInfo() {
+  const rows = [
+    ['Secure (HTTPS)', window.isSecureContext ? 'yes' : 'NO – sensors need HTTPS'],
+    ['DeviceOrientation', 'DeviceOrientationEvent' in window ? 'supported' : 'not supported'],
+    ['DeviceMotion', 'DeviceMotionEvent' in window ? 'supported' : 'not supported'],
+    ['iOS permission prompt', typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function' ? 'yes (needs tap)' : 'no'],
+    ['Geolocation', 'geolocation' in navigator ? 'supported' : 'not supported'],
+    ['Vibration', 'vibrate' in navigator ? 'supported' : 'not supported'],
+    ['Screen', `${screen.width}×${screen.height} · ${(screen.orientation && screen.orientation.type) || (window.orientation ?? '?')}`],
+    ['Standalone (home screen)', (matchMedia('(display-mode: standalone)').matches || navigator.standalone) ? 'yes' : 'no'],
+  ];
+  $('env').innerHTML = rows.map(([k, v]) => `${k}: <b>${v}</b>`).join('<br>');
+}
+envInfo();
+addEventListener('orientationchange', envInfo);
+screen.orientation && screen.orientation.addEventListener('change', envInfo);
+
+// ---- Orientation ----
+let oCount = 0;
+function onOrient(e) {
+  if (e.alpha == null && e.beta == null && e.gamma == null) { setSt('oSt', 'no data from device', 'warn'); return; }
+  oCount++;
+  $('oA').textContent = f(e.alpha, 1);
+  $('oB').textContent = f(e.beta, 1);
+  $('oG').textContent = f(e.gamma, 1);
+  // bubble level: gamma -> x, beta -> y, clamp to ±45°
+  const max = 45, r = 77;
+  const gx = Math.max(-max, Math.min(max, e.gamma || 0)) / max;
+  const by = Math.max(-max, Math.min(max, e.beta || 0)) / max;
+  $('bubble').style.transform = `translate(${gx * r}px, ${by * r}px)`;
+  const heading = e.webkitCompassHeading != null ? e.webkitCompassHeading : (e.absolute && e.alpha != null ? (360 - e.alpha) % 360 : null);
+  $('compass').textContent = heading != null ? `compass: ${f(heading, 0)}° ${dir(heading)}` : 'compass: not available (relative alpha only)';
+}
+function dir(h) { return ['N','NE','E','SE','S','SW','W','NW'][Math.round(h / 45) % 8]; }
+
+// ---- Motion ----
+let mCount = 0, peak = 0, lastInterval = null;
+function onMotion(e) {
+  mCount++;
+  const a = e.acceleration || {}, g = e.accelerationIncludingGravity || {}, r = e.rotationRate || {};
+  $('aX').textContent = f(a.x); $('aY').textContent = f(a.y); $('aZ').textContent = f(a.z);
+  $('gX').textContent = f(g.x); $('gY').textContent = f(g.y); $('gZ').textContent = f(g.z);
+  $('rA').textContent = f(r.alpha, 1); $('rB').textContent = f(r.beta, 1); $('rG').textContent = f(r.gamma, 1);
+  const force = Math.hypot(a.x || 0, a.y || 0, a.z || 0);
+  if (force > peak) peak = force;
+  $('fNow').textContent = f(force);
+  $('fPeak').textContent = f(peak);
+  $('fBar').style.width = Math.min(100, force / 30 * 100) + '%';
+  lastInterval = e.interval;
+}
+
+// event rate display
+setInterval(() => {
+  if (oCount || mCount) {
+    $('mRate').textContent = `rate: motion ${mCount} Hz · orientation ${oCount} Hz` + (lastInterval ? ` · reported interval ${f(lastInterval, 0)} ms` : '');
+    if (mCount) setSt('mSt', 'live', 'ok');
+    if (oCount) setSt('oSt', 'live', 'ok');
+  }
+  oCount = 0; mCount = 0;
+}, 1000);
+
+$('peakReset').onclick = () => { peak = 0; $('fPeak').textContent = f(0); };
+
+// ---- Geolocation ----
+let watchId = null;
+function onPos(p) {
+  const c = p.coords;
+  $('pLat').textContent = f(c.latitude, 6);
+  $('pLon').textContent = f(c.longitude, 6);
+  $('pAcc').textContent = f(c.accuracy, 0);
+  $('pAlt').textContent = c.altitude == null ? '–' : f(c.altitude, 0);
+  $('pSpd').textContent = c.speed == null ? '–' : f(c.speed * 3.6, 1);
+  $('pHdg').textContent = c.heading == null || isNaN(c.heading) ? '–' : f(c.heading, 0);
+  $('pTime').textContent = 'last fix: ' + new Date(p.timestamp).toLocaleTimeString();
+  setSt('pSt', 'live', 'ok');
+}
+function onPosErr(err) {
+  const msg = { 1: 'permission denied', 2: 'position unavailable', 3: 'timed out' }[err.code] || err.message;
+  setSt('pSt', msg, 'err');
+}
+function startGeo() {
+  if (!('geolocation' in navigator)) { setSt('pSt', 'not supported', 'err'); return; }
+  setSt('pSt', 'waiting for fix…', 'warn');
+  if (watchId != null) navigator.geolocation.clearWatch(watchId);
+  watchId = navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+}
+$('geoOnce').onclick = () => {
+  if (!('geolocation' in navigator)) return;
+  setSt('pSt', 'waiting for fix…', 'warn');
+  navigator.geolocation.getCurrentPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+};
+
+// ---- Start (must be a tap for iOS permission) ----
+$('start').onclick = async () => {
+  if (!window.isSecureContext) { alert('This page must be opened over HTTPS for sensors to work.'); }
+
+  // Orientation
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      const res = await DeviceOrientationEvent.requestPermission();
+      if (res !== 'granted') setSt('oSt', 'permission ' + res, 'err');
+    }
+    addEventListener('deviceorientation', onOrient);
+    if ($('oSt').textContent === 'not started') setSt('oSt', 'waiting for data…', 'warn');
+  } catch (e) { setSt('oSt', 'error: ' + e.message, 'err'); }
+
+  // Motion
+  try {
+    if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+      const res = await DeviceMotionEvent.requestPermission();
+      if (res !== 'granted') setSt('mSt', 'permission ' + res, 'err');
+    }
+    addEventListener('devicemotion', onMotion);
+    if ($('mSt').textContent === 'not started') setSt('mSt', 'waiting for data…', 'warn');
+  } catch (e) { setSt('mSt', 'error: ' + e.message, 'err'); }
+
+  // GPS
+  startGeo();
+
+  $('start').textContent = 'Sensors running';
+  $('start').disabled = true;
+  $('start').style.opacity = .6;
+
+  // If nothing arrives after 3 s, hint
+  setTimeout(() => {
+    if ($('oSt').textContent.startsWith('waiting')) setSt('oSt', 'no data – desktop or blocked?', 'warn');
+    if ($('mSt').textContent.startsWith('waiting')) setSt('mSt', 'no data – desktop or blocked?', 'warn');
+  }, 3000);
+};
+</script>
+</body>
+</html>
